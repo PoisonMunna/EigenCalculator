@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eigenvalue Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg: #06070b;
+      --bg2: #0c0d14;
+      --card: #11121b;
+      --card2: #181924;
+      --accent: #e8a023;
+      --accent-dim: rgba(232,160,35,0.12);
+      --accent-glow: rgba(232,160,35,0.25);
+      --fg: #e8e8ec;
+      --fg2: #a8abb8;
+      --muted: #555872;
+      --border: #24263a;
+      --success: #34d399;
+      --error: #f87171;
+      --complex: #c084fc;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family:'Space Grotesk',sans-serif;
+      background:var(--bg);
+      color:var(--fg);
+      min-height:100vh;
+      overflow-x:hidden;
+    }
+    body::before {
+      content:'';position:fixed;inset:0;
+      background:
+        radial-gradient(ellipse 60% 50% at 15% 10%,rgba(232,160,35,0.04),transparent),
+        radial-gradient(ellipse 50% 60% at 85% 90%,rgba(232,160,35,0.025),transparent);
+      pointer-events:none;z-index:0;
+    }
+    body::after {
+      content:'';position:fixed;inset:0;
+      background-image:
+        linear-gradient(rgba(36,38,58,0.25) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(36,38,58,0.25) 1px,transparent 1px);
+      background-size:50px 50px;
+      pointer-events:none;z-index:0;
+    }
+    .z1{position:relative;z-index:1}
+
+    /* Floating symbols */
+    .fsym{position:fixed;font-family:'JetBrains Mono',monospace;color:rgba(232,160,35,0.05);pointer-events:none;z-index:0;animation:floatSym linear infinite}
+    @keyframes floatSym{0%{transform:translateY(105vh) rotate(0deg);opacity:0}8%{opacity:1}92%{opacity:1}100%{transform:translateY(-8vh) rotate(180deg);opacity:0}}
+
+    /* Matrix bracket */
+    .bracket{width:10px;flex-shrink:0;border:2px solid var(--accent);border-radius:5px}
+    .bracket-l{border-right:none;border-radius:5px 0 0 5px}
+    .bracket-r{border-left:none;border-radius:0 5px 5px 0}
+
+    .minput{
+      width:66px;height:48px;
+      background:var(--bg2);border:1px solid var(--border);border-radius:7px;
+      color:var(--fg);font-family:'JetBrains Mono',monospace;font-size:15px;
+      text-align:center;outline:none;transition:all .2s;
+    }
+    .minput:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-dim)}
+    .minput:hover:not(:focus){border-color:var(--muted)}
+
+    .sbtn{
+      padding:8px 22px;border-radius:8px;border:1px solid var(--border);
+      background:var(--card);color:var(--fg2);font-family:'Space Grotesk',sans-serif;
+      font-weight:600;font-size:14px;cursor:pointer;transition:all .2s;
+    }
+    .sbtn:hover{border-color:var(--accent);color:var(--fg)}
+    .sbtn.on{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+
+    .abtn{
+      padding:12px 26px;border-radius:10px;border:none;
+      font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:14px;
+      cursor:pointer;transition:all .25s;display:inline-flex;align-items:center;gap:8px;
+    }
+    .abtn.pri{background:var(--accent);color:#0a0a0a}
+    .abtn.pri:hover{transform:translateY(-2px);box-shadow:0 8px 28px var(--accent-glow)}
+    .abtn.pri:active{transform:translateY(0)}
+    .abtn.sec{background:var(--card2);color:var(--fg2);border:1px solid var(--border)}
+    .abtn.sec:hover{border-color:var(--muted);color:var(--fg)}
+
+    .rcard{
+      background:var(--card);border:1px solid var(--border);border-radius:14px;
+      padding:22px 26px;opacity:0;transform:translateY(24px);
+      animation:fadeUp .5s ease forwards;
+    }
+    @keyframes fadeUp{to{opacity:1;transform:translateY(0)}}
+
+    .ebadge{
+      display:inline-flex;align-items:center;gap:6px;padding:5px 14px;
+      border-radius:7px;font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:500;
+    }
+    .ebadge.rp{background:rgba(52,211,153,.1);color:var(--success);border:1px solid rgba(52,211,153,.2)}
+    .ebadge.rn{background:rgba(248,113,113,.1);color:var(--error);border:1px solid rgba(248,113,113,.2)}
+    .ebadge.rz{background:rgba(85,88,114,.12);color:var(--muted);border:1px solid rgba(85,88,114,.2)}
+    .ebadge.cx{background:rgba(192,132,252,.1);color:var(--complex);border:1px solid rgba(192,132,252,.2)}
+
+    .vdisp{
+      font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--fg2);
+      background:var(--bg2);padding:12px 16px;border-radius:8px;border:1px solid var(--border);
+      margin-top:12px;overflow-x:auto;white-space:nowrap;line-height:1.7;
+    }
+
+    .vbadge{
+      display:inline-flex;align-items:center;gap:4px;padding:3px 10px;
+      border-radius:5px;font-size:11px;font-weight:600;
+    }
+    .vbadge.ok{background:rgba(52,211,153,.1);color:var(--success);border:1px solid rgba(52,211,153,.18)}
+    .vbadge.warn{background:rgba(251,191,36,.1);color:#fbbf24;border:1px solid rgba(251,191,36,.18)}
+
+    .toast{
+      position:fixed;top:24px;right:24px;padding:14px 24px;border-radius:10px;
+      font-size:14px;font-weight:500;z-index:1000;
+      transform:translateX(140%);transition:transform .35s cubic-bezier(.4,0,.2,1);
+      max-width:380px;
+    }
+    .toast.show{transform:translateX(0)}
+    .toast.err{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.25);color:var(--error)}
+    .toast.ok{background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.25);color:var(--success)}
+
+    .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+    .sum-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;text-align:center}
+    .sum-card .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+    .sum-card .val{font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:600;color:var(--fg)}
+
+    .spin{animation:spin 1s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    @media(prefers-reduced-motion:reduce){
+      .fsym,.rcard{animation:none!important}
+      .rcard{opacity:1;transform:none}
+    }
+    @media(max-width:640px){
+      .minput{width:50px;height:42px;font-size:13px}
+      .abtn{padding:10px 18px;font-size:13px}
+      .rcard{padding:16px 18px}
+    }
+  </style>
+</head>
+<body>
+  <div class="z1">
+    <header class="text-center pt-10 pb-6 px-4">
+      <div class="inline-flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background:var(--accent-dim);border:1px solid rgba(232,160,35,.3)">
+          <i class="fas fa-wave-square" style="color:var(--accent);font-size:17px"></i>
+        </div>
+        <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight">
+          Eigenvalue <span style="color:var(--accent)">Calculator</span>
+        </h1>
+      </div>
+      <p class="text-sm md:text-base" style="color:var(--muted);max-width:440px;margin:0 auto">
+        Compute eigenvalues and eigenvectors of real square matrices up to 6×6 using the QR algorithm
+      </p>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-4 pb-24">
+      <!-- Size selector -->
+      <section class="mb-7">
+        <label class="block text-xs font-semibold mb-2 uppercase tracking-wider" style="color:var(--muted)">Matrix Size</label>
+        <div class="flex flex-wrap gap-2" id="sizeBar"></div>
+      </section>
+
+      <!-- Matrix input -->
+      <section class="mb-7">
+        <label class="block text-xs font-semibold mb-2 uppercase tracking-wider" style="color:var(--muted)">Matrix Elements</label>
+        <div class="flex items-center justify-center gap-0 overflow-x-auto py-4" id="matWrap"></div>
+      </section>
+
+      <!-- Actions -->
+      <section class="flex flex-wrap gap-3 mb-10">
+        <button class="abtn pri" id="calcBtn"><i class="fas fa-bolt"></i> Calculate</button>
+        <button class="abtn sec" id="randBtn"><i class="fas fa-shuffle"></i> Random</button>
+        <button class="abtn sec" id="clearBtn"><i class="fas fa-eraser"></i> Clear</button>
+        <button class="abtn sec" id="exBtn"><i class="fas fa-flask"></i> Example</button>
+      </section>
+
+      <!-- Results -->
+      <section id="resSec" class="hidden">
+        <div class="flex items-center gap-3 mb-5">
+          <div class="h-px flex-1" style="background:var(--border)"></div>
+          <h2 class="text-base font-bold uppercase tracking-wider" style="color:var(--fg2)">Results</h2>
+          <div class="h-px flex-1" style="background:var(--border)"></div>
+        </div>
+        <div id="summaryBox" class="mb-6"></div>
+        <div id="resBox" class="space-y-4"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+  // ============================
+  // State
+  // ============================
+  let N = 3;
+  let exIdx = 0;
+  const examples = [
+    {size:2, data:[[2,1],[1,2]], name:'Symmetric 2×2'},
+    {size:3, data:[[4,-1,0],[-1,4,-1],[0,-1,4]], name:'Tridiagonal 3×3'},
+    {size:3, data:[[0,-1,0],[1,0,0],[0,0,3]], name:'Complex eigenvalues 3×3'},
+    {size:4, data:[[1,2,3,4],[2,3,4,1],[3,4,1,2],[4,1,2,3]], name:'Circulant 4×4'},
+    {size:2, data:[[0,-1],[1,0]], name:'Rotation 2×2'},
+    {size:3, data:[[5,2,0],[2,5,0],[0,0,3]], name:'Block diagonal 3×3'},
+  ];
+
+  // ============================
+  // Matrix Math
+  // ============================
+  function mat(n,fill=0){return Array.from({length:n},()=>new Array(n).fill(fill))}
+  function clone(A){return A.map(r=>[...r])}
+  function eye(n){const M=mat(n);for(let i=0;i<n;i++)M[i][i]=1;return M}
+  function vnorm(v){return Math.sqrt(v.reduce((s,x)=>s+x*x,0))}
+  function mv(A,v){return A.map(r=>r.reduce((s,a,j)=>s+a*v[j],0))}
+  function mm(A,B){const n=A.length,C=mat(n);for(let i=0;i<n;i++)for(let j=0;j<n;j++)for(let k=0;k<n;k++)C[i][j]+=A[i][k]*B[k][j];return C}
+
+  // QR Decomposition (Householder)
+  function qr(A){
+    const n=A.length,R=clone(A),Q=eye(n);
+    for(let k=0;k<n-1;k++){
+      const x=[];for(let i=k;i<n;i++)x.push(R[i][k]);
+      const nx=vnorm(x);if(nx<1e-14)continue;
+      const s=x[0]>=0?1:-1,al=s*nx;
+      const v=[...x];v[0]+=al;
+      const nv=vnorm(v);if(nv<1e-14)continue;
+      const vn=v.map(vi=>vi/nv),m=vn.length;
+      for(let j=0;j<n;j++){let d=0;for(let i=0;i<m;i++)d+=vn[i]*R[k+i][j];for(let i=0;i<m;i++)R[k+i][j]-=2*vn[i]*d}
+      for(let i=0;i<n;i++){let d=0;for(let j=0;j<m;j++)d+=Q[i][k+j]*vn[j];for(let j=0;j<m;j++)Q[i][k+j]-=2*d*vn[j]}
+    }
+    return{Q,R}
+  }
+
+  // Hessenberg reduction
+  function hess(A){
+    const n=A.length,H=clone(A),Q=eye(n);
+    for(let k=0;k<n-2;k++){
+      const x=[];for(let i=k+1;i<n;i++)x.push(H[i][k]);
+      const nx=vnorm(x);if(nx<1e-14)continue;
+      const s=x[0]>=0?1:-1,al=s*nx;
+      const v=[...x];v[0]+=al;
+      const nv=vnorm(v);if(nv<1e-14)continue;
+      const vn=v.map(vi=>vi/nv),m=vn.length;
+      for(let j=0;j<n;j++){let d=0;for(let i=0;i<m;i++)d+=vn[i]*H[k+1+i][j];for(let i=0;i<m;i++)H[k+1+i][j]-=2*vn[i]*d}
+      for(let i=0;i<n;i++){let d=0;for(let j=0;j<m;j++)d+=H[i][k+1+j]*vn[j];for(let j=0;j<m;j++)H[i][k+1+j]-=2*d*vn[j]}
+      for(let i=0;i<n;i++){let d=0;for(let j=0;j<m;j++)d+=Q[i][k+1+j]*vn[j];for(let j=0;j<m;j++)Q[i][k+1+j]-=2*d*vn[j]}
+    }
+    return{H,Q}
+  }
+
+  // Eigenvalues of 2x2 block
+  function eig2(a,b,c,d){
+    const tr=a+d,det=a*d-b*c,disc=tr*tr-4*det;
+    if(disc>=0){const s=Math.sqrt(disc);return[{re:(tr+s)/2,im:0},{re:(tr-s)/2,im:0}]}
+    const s=Math.sqrt(-disc);return[{re:tr/2,im:s/2},{re:tr/2,im:-s/2}]
+  }
+
+  // Compute eigenvalues via QR iteration
+  function computeEigen(A){
+    const n=A.length;
+    if(n===1)return[{re:A[0][0],im:0}];
+    if(n===2)return eig2(A[0][0],A[0][1],A[1][0],A[1][1]);
+
+    const{H}=hess(A);
+    let T=clone(H),m=n;
+    const evs=[];
+    const MAX=3000;
+
+    while(m>0){
+      if(m===1){evs.push({re:T[0][0],im:0});break}
+      if(m===2){evs.push(...eig2(T[0][0],T[0][1],T[1][0],T[1][1]));break}
+
+      let done=false;
+      for(let it=0;it<MAX;it++){
+        // Zero out negligible subdiagonals
+        for(let i=m-1;i>0;i--){
+          const th=1e-12*(Math.abs(T[i][i])+Math.abs(T[i-1][i-1]));
+          if(Math.abs(T[i][i-1])<Math.max(th,1e-15))T[i][i-1]=0;
+        }
+
+        // Check bottom element convergence
+        if(Math.abs(T[m-1][m-2])<1e-12){
+          evs.push({re:T[m-1][m-1],im:0});
+          m--;T=T.slice(0,m).map(r=>r.slice(0,m));
+          done=true;break;
+        }
+
+        // Check 2x2 block at bottom
+        if(m>=3&&Math.abs(T[m-2][m-3])<1e-12){
+          evs.push(...eig2(T[m-2][m-2],T[m-2][m-1],T[m-1][m-2],T[m-1][m-1]));
+          m-=2;T=T.slice(0,m).map(r=>r.slice(0,m));
+          done=true;break;
+        }
+
+        // Wilkinson shift
+        const a=T[m-2][m-2],b=T[m-2][m-1],c=T[m-1][m-2],d=T[m-1][m-1];
+        const tr2=a+d,det2=a*d-b*c,disc2=tr2*tr2-4*det2;
+        let shift=d;
+        if(disc2>=0){const s=Math.sqrt(disc2);const l1=(tr2+s)/2,l2=(tr2-s)/2;shift=Math.abs(l1-d)<Math.abs(l2-d)?l1:l2}
+
+        // QR step
+        const Ts=T.slice(0,m).map(r=>r.slice(0,m));
+        for(let i=0;i<m;i++)Ts[i][i]-=shift;
+        const{Q:Qk,R:Rk}=qr(Ts);
+        const Tn=mm(Rk,Qk);
+        for(let i=0;i<m;i++)Tn[i][i]+=shift;
+        T=Tn;
+
+        if(it===MAX-1){
+          if(m>=2){evs.push(...eig2(T[m-2][m-2],T[m-2][m-1],T[m-1][m-2],T[m-1][m-1]));m-=2}
+          if(m>0)T=T.slice(0,m).map(r=>r.slice(0,m));
+          done=true;break;
+        }
+      }
+      if(!done&&m<=0)break;
+    }
+    return evs;
+  }
+
+  // Find eigenvector via null space of (A - λI)
+  function findEigVec(A,lam){
+    const n=A.length;
+    const B=A.map((row,i)=>row.map((v,j)=>v-(i===j?lam.re:0)));
+    const M=B.map(r=>[...r]);
+    const pCol=new Array(n).fill(-1);
+    let pr=0;
+
+    for(let col=0;col<n&&pr<n;col++){
+      let mx=0,mi=-1;
+      for(let row=pr;row<n;row++)if(Math.abs(M[row][col])>mx){mx=Math.abs(M[row][col]);mi=row}
+      if(mx<1e-10)continue;
+      [M[pr],M[mi]]=[M[mi],M[pr]];
+      pCol[pr]=col;
+      const pv=M[pr][col];
+      for(let j=0;j<n;j++)M[pr][j]/=pv;
+      for(let row=0;row<n;row++){if(row===pr)continue;const f=M[row][col];for(let j=0;j<n;j++)M[row][j]-=f*M[pr][j]}
+      pr++;
+    }
+
+    const pcSet=new Set(pCol.filter(p=>p>=0));
+    const fc=[];for(let j=0;j<n;j++)if(!pcSet.has(j))fc.push(j);
+    if(fc.length===0){const v=new Array(n).fill(0);v[0]=1;return{re:v,im:new Array(n).fill(0)}}
+
+    const v=new Array(n).fill(0);
+    v[fc[0]]=1;
+    for(let i=0;i<pr;i++){if(pCol[i]<0)continue;let s=0;for(const f of fc)s+=M[i][f]*v[f];v[pCol[i]]=-s}
+    const nm=vnorm(v);if(nm>1e-14)for(let i=0;i<n;i++)v[i]/=nm;
+    return{re:v,im:new Array(n).fill(0)}
+  }
+
+  // Complex eigenvector via 2n×2n real system
+  function findComplexEigVec(A,lam){
+    const n=A.length,a=lam.re,b=lam.im;
+    const M=mat(2*n);
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+      M[i][j]=A[i][j]-(i===j?a:0);
+      M[i][n+j]=(i===j?b:0);
+      M[n+i][j]=(i===j?-b:0);
+      M[n+i][n+j]=A[i][j]-(i===j?a:0);
+    }
+    const R=M.map(r=>[...r]);
+    const pCols=[];let pr=0;
+    for(let col=0;col<2*n&&pr<2*n;col++){
+      let mx=0,mi=-1;
+      for(let row=pr;row<2*n;row++)if(Math.abs(R[row][col])>mx){mx=Math.abs(R[row][col]);mi=row}
+      if(mx<1e-10)continue;
+      [R[pr],R[mi]]=[R[mi],R[pr]];
+      pCols.push(col);
+      const pv=R[pr][col];for(let j=0;j<2*n;j++)R[pr][j]/=pv;
+      for(let row=0;row<2*n;row++){if(row===pr)continue;const f=R[row][col];for(let j=0;j<2*n;j++)R[row][j]-=f*R[pr][j]}
+      pr++;
+    }
+    const pcSet=new Set(pCols);
+    const fc=[];for(let j=0;j<2*n;j++)if(!pcSet.has(j))fc.push(j);
+    if(fc.length===0){const v=new Array(n).fill(0);v[0]=1;return{re:v,im:new Array(n).fill(0)}}
+
+    const sol=new Array(2*n).fill(0);sol[fc[0]]=1;
+    for(let i=0;i<pCols.length;i++){let s=0;for(const f of fc)s+=R[i][f]*sol[f];sol[pCols[i]]=-s}
+    const vr=sol.slice(0,n),vi=sol.slice(n);
+    const nm=Math.sqrt(vr.reduce((s,x)=>s+x*x,0)+vi.reduce((s,x)=>s+x*x,0));
+    if(nm>1e-14){for(let i=0;i<n;i++){vr[i]/=nm;vi[i]/=nm}}
+    return{re:vr,im:vi}
+  }
+
+  // Verify eigenpair: ||Av - λv||
+  function verify(A,ev,vec){
+    const n=A.length,Av=mv(A,vec.re);
+    if(Math.abs(ev.im)<1e-10){
+      const lv=vec.re.map(x=>x*ev.re);
+      return Math.max(...Av.map((x,i)=>Math.abs(x-lv[i])));
+    }
+    const Avi=mv(A,vec.im);
+    const rp=vec.re.map((x,i)=>ev.re*x-ev.im*vec.im[i]);
+    const ip=vec.im.map((x,i)=>ev.re*x+ev.im*vec.re[i]);
+    return Math.max(
+      Math.max(...Av.map((x,i)=>Math.abs(x-rp[i]))),
+      Math.max(...Avi.map((x,i)=>Math.abs(x-ip[i])))
+    );
+  }
+
+  // ============================
+  // Formatting
+  // ============================
+  function fmt(x){
+    if(Math.abs(x)<5e-11)return'0';
+    if(Math.abs(x)>=1e6||(Math.abs(x)<1e-3&&Math.abs(x)>0))return x.toExponential(4);
+    let s=parseFloat(x.toFixed(6)).toString();
+    return s;
+  }
+  function fmtEig(e){
+    if(Math.abs(e.im)<1e-10)return fmt(e.re);
+    const r=fmt(e.re),im=Math.abs(e.im);
+    const imStr=im===1?'':fmt(im);
+    if(Math.abs(e.re)<1e-10)return e.im>0?imStr+'i':'-'+imStr+'i';
+    return r+(e.im>0?' + '+imStr+'i':' - '+imStr+'i');
+  }
+  function fmtVec(v){
+    return '[ '+v.map(x=>fmt(x)).join(',  ')+' ]';
+  }
+  function fmtComplexVec(vr,vi){
+    let parts=[];
+    for(let i=0;i<vr.length;i++){
+      let s='';
+      if(Math.abs(vr[i])>1e-10)s=fmt(vr[i]);
+      if(Math.abs(vi[i])>1e-10){
+        const im=fmt(Math.abs(vi[i]))+(vi[i]<0?'-':'+')+'i';
+        // fix sign
+        const sign=vi[i]>=0?'+':'-';
+        const imAbs=fmt(Math.abs(vi[i]));
+        const imStr=Math.abs(Math.abs(vi[i])-1)<1e-10?'':imAbs;
+        s+=(s?' ':'')+sign+' '+imStr+'i';
+      }
+      if(!s)s='0';
+      parts.push(s);
+    }
+    return '[ '+parts.join(',  ')+' ]';
+  }
+
+  // ============================
+  // UI
+  // ============================
+  function buildSizeBar(){
+    const bar=document.getElementById('sizeBar');
+    bar.innerHTML='';
+    for(let s=2;s<=6;s++){
+      const b=document.createElement('button');
+      b.className='sbtn'+(s===N?' on':'');
+      b.textContent=s+'×'+s;
+      b.dataset.size=s;
+      b.addEventListener('click',()=>{N=s;buildSizeBar();buildGrid()});
+      bar.appendChild(b);
+    }
+  }
+
+  function buildGrid(){
+    const wrap=document.getElementById('matWrap');
+    wrap.innerHTML='';
+    const bl=document.createElement('div');bl.className='bracket bracket-l';bl.style.height=Math.max(48,N*52+8)+'px';
+    const grid=document.createElement('div');
+    grid.style.display='grid';
+    grid.style.gridTemplateColumns=`repeat(${N},1fr)`;
+    grid.style.gap='6px';
+    grid.style.padding='4px 8px';
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+      const inp=document.createElement('input');
+      inp.type='text';inp.className='minput';
+      inp.dataset.row=i;inp.dataset.col=j;
+      inp.setAttribute('aria-label',`Row ${i+1} Column ${j+1}`);
+      inp.addEventListener('keydown',e=>{
+        if(e.key==='Enter'){
+          e.preventDefault();
+          const ni=j<N-1?inp.nextElementSibling:inp.parentElement.children[(i+1)*N];
+          if(ni)ni.focus();
+        }
+        if(e.key==='Tab'&&!e.shiftKey&&i===N-1&&j===N-1){e.preventDefault();document.getElementById('calcBtn').focus()}
+      });
+      grid.appendChild(inp);
+    }
+    const br=document.createElement('div');br.className='bracket bracket-r';br.style.height=Math.max(48,N*52+8)+'px';
+    wrap.appendChild(bl);wrap.appendChild(grid);wrap.appendChild(br);
+  }
+
+  function getMatrix(){
+    const inputs=document.querySelectorAll('.minput');
+    const A=mat(N);
+    let valid=true;
+    inputs.forEach(inp=>{
+      const i=+inp.dataset.row,j=+inp.dataset.col;
+      const v=inp.value.trim()===''?0:parseFloat(inp.value);
+      if(isNaN(v)){valid=false;inp.style.borderColor='var(--error)'}
+      else{inp.style.borderColor='';A[i][j]=v}
+    });
+    return valid?A:null;
+  }
+
+  function setMatrix(A){
+    const inputs=document.querySelectorAll('.minput');
+    inputs.forEach(inp=>{
+      const i=+inp.dataset.row,j=+inp.dataset.col;
+      inp.value=A[i][j]===0?'0':A[i][j];
+    });
+  }
+
+  function clearMatrix(){
+    document.querySelectorAll('.minput').forEach(inp=>{inp.value='';inp.style.borderColor=''});
+    document.getElementById('resSec').classList.add('hidden');
+  }
+
+  function randomMatrix(){
+    const A=mat(N);
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++)A[i][j]=Math.round((Math.random()*10-5)*10)/10;
+    setMatrix(A);
+    document.getElementById('resSec').classList.add('hidden');
+  }
+
+  function loadExample(){
+    const ex=examples[exIdx%examples.length];
+    exIdx++;
+    N=ex.size;
+    buildSizeBar();buildGrid();
+    setMatrix(ex.data);
+    document.getElementById('resSec').classList.add('hidden');
+    showToast('Loaded: '+ex.name,'ok');
+  }
+
+  function showToast(msg,type){
+    const t=document.getElementById('toast');
+    t.textContent=msg;t.className='toast '+type;
+    requestAnimationFrame(()=>{t.classList.add('show')});
+    setTimeout(()=>{t.classList.remove('show')},3000);
+  }
+
+  function calculate(){
+    const A=getMatrix();
+    if(!A){showToast('Invalid matrix values. Please enter numbers only.','err');return}
+
+    const btn=document.getElementById('calcBtn');
+    btn.innerHTML='<i class="fas fa-spinner spin"></i> Computing...';
+    btn.disabled=true;
+
+    // Use setTimeout to allow UI update
+    setTimeout(()=>{
+      try{
+        const eigenvals=computeEigen(A);
+        const eigenvecs=[];
+
+        // Sort: real first, then by real part, then imaginary
+        eigenvals.sort((a,b)=>{
+          const aC=Math.abs(a.im)>1e-10?1:0,bC=Math.abs(b.im)>1e-10?1:0;
+          if(aC!==bC)return aC-bC;
+          if(Math.abs(a.re-b.re)>1e-10)return a.re-b.re;
+          return a.im-b.im;
+        });
+
+        // Compute eigenvectors
+        for(const ev of eigenvals){
+          if(Math.abs(ev.im)<1e-10){
+            eigenvecs.push(findEigVec(A,ev));
+          }else{
+            eigenvecs.push(findComplexEigVec(A,ev));
+          }
+        }
+
+        displayResults(A,eigenvals,eigenvecs);
+        showToast('Computation complete — '+eigenvals.length+' eigenvalues found','ok');
+      }catch(e){
+        console.error(e);
+        showToast('Computation error: '+e.message,'err');
+      }
+      btn.innerHTML='<i class="fas fa-bolt"></i> Calculate';
+      btn.disabled=false;
+    },50);
+  }
+
+  function displayResults(A,eigenvals,eigenvecs){
+    const sec=document.getElementById('resSec');
+    const rbox=document.getElementById('resBox');
+    const sbox=document.getElementById('summaryBox');
+    sec.classList.remove('hidden');
+    rbox.innerHTML='';sbox.innerHTML='';
+
+    // Summary
+    const nReal=eigenvals.filter(e=>Math.abs(e.im)<1e-10).length;
+    const nComplex=eigenvals.length-nReal;
+    const trace=A.reduce((s,row,i)=>s+row[i],0);
+    const det=eigenvals.reduce((p,e)=>p*(e.re*e.re+e.im*e.im),1); // product of |λ|²... no
+    // det = product of eigenvalues (with complex pairs: (a+bi)(a-bi) = a²+b²)
+    let detVal=1;
+    const used=new Set();
+    for(let i=0;i<eigenvals.length;i++){
+      if(used.has(i))continue;
+      if(Math.abs(eigenvals[i].im)<1e-10){
+        detVal*=eigenvals[i].re;
+      }else{
+        detVal*=eigenvals[i].re*eigenvals[i].re+eigenvals[i].im*eigenvals[i].im;
+        used.add(i+1); // skip conjugate
+      }
+    }
+
+    sbox.innerHTML=`
+      <div class="summary-grid">
+        <div class="sum-card"><div class="lbl">Real Eigenvalues</div><div class="val" style="color:var(--success)">${nReal}</div></div>
+        <div class="sum-card"><div class="lbl">Complex Pairs</div><div class="val" style="color:var(--complex)">${nComplex/2|0}</div></div>
+        <div class="sum-card"><div class="lbl">Trace</div><div class="val">${fmt(trace)}</div></div>
+        <div class="sum-card"><div class="lbl">Determinant</div><div class="val">${fmt(detVal)}</div></div>
+      </div>`;
+
+    // Eigenvalue cards
+    const displayed=new Set();
+    eigenvals.forEach((ev,idx)=>{
+      if(displayed.has(idx))return;
+
+      const isComplex=Math.abs(ev.im)>1e-10;
+      if(isComplex)displayed.add(idx+1); // mark conjugate as displayed
+
+      const vec=eigenvecs[idx];
+      const err=verify(A,ev,vec);
+      const errStr=err<1e-10?'< 1e-10':fmt(err);
+      const errOk=err<1e-6;
+
+      let badgeClass='rp';
+      if(isComplex)badgeClass='cx';
+      else if(Math.abs(ev.re)<1e-10)badgeClass='rz';
+      else if(ev.re<0)badgeClass='rn';
+
+      const card=document.createElement('div');
+      card.className='rcard';
+      card.style.animationDelay=(idx*0.1)+'s';
+
+      let vecHtml='';
+      if(!isComplex){
+        vecHtml=fmtVec(vec.re);
+      }else{
+        vecHtml=fmtComplexVec(vec.re,vec.im);
+        if(idx+1<eigenvals.length&&Math.abs(eigenvals[idx+1].im+ev.im)<1e-10){
+          vecHtml+='<br><span style="color:var(--muted);font-size:11px">Conjugate: '+fmtEig({re:ev.re,im:-ev.im})+' → conjugate vector</span>';
+        }
+      }
+
+      card.innerHTML=`
+        <div class="flex flex-wrap items-center gap-3 mb-1">
+          <span style="color:var(--muted);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px">
+            Eigenvalue ${idx+1}${isComplex?' (complex pair)':''}
+          </span>
+          <span class="ebadge ${badgeClass}">λ = ${fmtEig(ev)}</span>
+        </div>
+        <div class="vdisp">
+          <span style="color:var(--accent);font-weight:600">v = </span>${vecHtml}
+        </div>
+        <div class="flex items-center gap-2 mt-3">
+          <span class="vbadge ${errOk?'ok':'warn'}">
+            <i class="fas fa-${errOk?'check-circle':'exclamation-triangle'}" style="font-size:10px"></i>
+            Error: ${errStr}
+          </span>
+        </div>`;
+
+      rbox.appendChild(card);
+    });
+
+    // Scroll to results
+    setTimeout(()=>{sec.scrollIntoView({behavior:'smooth',block:'start'})},100);
+  }
+
+  // ============================
+  // Floating background symbols
+  // ============================
+  function createFloating(){
+    const syms=['λ','A','v','det','tr','Δ','Σ','ε','π','∂','∫','∞','√','ℝ','ℂ'];
+    syms.forEach((s,i)=>{
+      const el=document.createElement('div');
+      el.className='fsym';el.textContent=s;
+      el.style.left=(5+Math.random()*90)+'%';
+      el.style.animationDelay=(i*2.5+Math.random()*5)+'s';
+      el.style.animationDuration=(18+Math.random()*14)+'s';
+      el.style.fontSize=(14+Math.random()*18)+'px';
+      document.body.appendChild(el);
+    });
+  }
+
+  // ============================
+  // Init
+  // ============================
+  document.addEventListener('DOMContentLoaded',()=>{
+    createFloating();
+    buildSizeBar();
+    buildGrid();
+
+    // Load a nice default example
+    setMatrix(examples[1].data);
+
+    document.getElementById('calcBtn').addEventListener('click',calculate);
+    document.getElementById('randBtn').addEventListener('click',randomMatrix);
+    document.getElementById('clearBtn').addEventListener('click',clearMatrix);
+    document.getElementById('exBtn').addEventListener('click',loadExample);
+
+    // Allow Enter key on matrix inputs to trigger calculation
+    document.addEventListener('keydown',e=>{
+      if(e.key==='Enter'&&e.ctrlKey){e.preventDefault();calculate()}
+    });
+  });
+  </script>
+</body>
+</html>
